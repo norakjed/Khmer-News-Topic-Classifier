@@ -104,7 +104,7 @@ notebooks/       01_eda.ipynb
 reports/         EDA summary, tables and figures
 src/scrapers/    one scraper per website (dap.py, cen.py, kt.py) and shared helpers
 src/             clean.py, split.py, data.py (loader), eda.py
-src/             classical.py, tune_classical.py, tune_rbf.py, save_classical.py, source_eval.py (classical models)
+src/             classical.py, tune_classical.py, save_classical.py, source_eval.py (classical models)
 models/          trained model files, created locally and not committed
 ```
 
