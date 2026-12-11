@@ -1,0 +1,6 @@
+val_input,model,file,cv_macro_f1,val_accuracy,val_macro_f1
+title,"new title-only (svm, (2, 4), C=1.0)",models/classical_title_only.joblib,0.8104,0.828,0.8268
+title,"current title+body (svm, (2, 4), C=10.0)",models/classical_svm.joblib,,0.7919,0.7842
+body,"new body-only (svm, (2, 4), C=10.0)",models/classical_body_only.joblib,0.9028,0.896,0.8951
+body,"current title+body (svm, (2, 4), C=10.0)",models/classical_svm.joblib,,0.896,0.8956
+title_body,"current title+body (svm, (2, 4), C=10.0)",models/classical_svm.joblib,0.903,0.9023,0.9013
