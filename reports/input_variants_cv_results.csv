@@ -1,0 +1,25 @@
+input,model,ngram,C,cv_macro_f1
+title,logreg,"(1, 3)",0.1,0.6569
+title,logreg,"(1, 3)",1.0,0.7876
+title,logreg,"(1, 3)",10.0,0.7985
+title,logreg,"(2, 4)",0.1,0.654
+title,logreg,"(2, 4)",1.0,0.7927
+title,logreg,"(2, 4)",10.0,0.8008
+title,svm,"(1, 3)",0.1,0.7868
+title,svm,"(1, 3)",1.0,0.8056
+title,svm,"(1, 3)",10.0,0.8031
+title,svm,"(2, 4)",0.1,0.7942
+title,svm,"(2, 4)",1.0,0.8104
+title,svm,"(2, 4)",10.0,0.8103
+body,logreg,"(1, 3)",0.1,0.7539
+body,logreg,"(1, 3)",1.0,0.8689
+body,logreg,"(1, 3)",10.0,0.8894
+body,logreg,"(2, 4)",0.1,0.7681
+body,logreg,"(2, 4)",1.0,0.8743
+body,logreg,"(2, 4)",10.0,0.8947
+body,svm,"(1, 3)",0.1,0.869
+body,svm,"(1, 3)",1.0,0.9007
+body,svm,"(1, 3)",10.0,0.9001
+body,svm,"(2, 4)",0.1,0.8755
+body,svm,"(2, 4)",1.0,0.8987
+body,svm,"(2, 4)",10.0,0.9028
