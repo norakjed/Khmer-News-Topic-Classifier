@@ -1,0 +1,10 @@
+model,input,current_macro_f1,current_accuracy,new_macro_f1,new_accuracy,diff_macro_f1,diff_ci_low,diff_ci_high
+Logistic regression,headline,0.8072,0.811,0.8164,0.8174,0.0092,-0.0238,0.042
+Logistic regression,body,0.8879,0.8896,0.8899,0.8917,0.002,0.0,0.0066
+Logistic regression,both,0.8872,0.8896,,,,,
+Linear SVM,headline,0.784,0.7919,0.8268,0.828,0.0428,0.0115,0.0763
+Linear SVM,body,0.8956,0.896,0.8928,0.8938,-0.0028,-0.0113,0.0042
+Linear SVM,both,0.9013,0.9023,,,,,
+ANN (MLP),headline,0.7956,0.7983,0.8031,0.8025,0.0075,-0.0235,0.0365
+ANN (MLP),body,0.8884,0.8896,0.8807,0.8811,-0.0077,-0.016,-0.0019
+ANN (MLP),both,0.8912,0.8938,,,,,
