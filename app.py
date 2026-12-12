@@ -1,0 +1,68 @@
+"""Demo: paste a Khmer headline or article and get the predicted topic with a confidence value.
+
+First create the model files (from the project root):
+    python -m src.evaluate            # trains and saves models/logreg.joblib, svm.joblib, ann.joblib
+Then start the app:
+    streamlit run app.py
+"""
+from pathlib import Path
+
+import joblib
+import pandas as pd
+import streamlit as st
+
+from src.data import MAX_CHARS
+from src.evaluation import MODEL_NAMES, predict_with_confidence
+
+MODEL_DIR = Path("models")
+TOPIC_NAMES = {
+    "politics": "Politics / នយោបាយ",
+    "economy": "Economy / សេដ្ឋកិច្ច",
+    "technology": "Technology / បច្ចេកវិទ្យា",
+    "sports": "Sports / កីឡា",
+    "society_health": "Society & health / សង្គម និងសុខភាព",
+    "entertainment": "Entertainment / កម្សាន្ត",
+}
+
+
+@st.cache_resource
+def load_models():
+    return {k: joblib.load(MODEL_DIR / f"{k}.joblib")
+            for k in MODEL_NAMES if (MODEL_DIR / f"{k}.joblib").exists()}
+
+
+st.set_page_config(page_title="Khmer News Topic Classifier", page_icon="📰")
+st.title("Khmer News Topic Classifier")
+st.caption("TF-IDF character n-grams with logistic regression, linear SVM or a small neural network.")
+
+models = load_models()
+if not models:
+    st.error("No model files found. Run `python -m src.evaluate` from the project root first.")
+    st.stop()
+
+choice = st.radio("Model", list(models), format_func=MODEL_NAMES.get, horizontal=True,
+                  index=list(models).index("ann") if "ann" in models else 0)
+text = st.text_area("Khmer headline or article", height=200,
+                    placeholder="បិទភ្ជាប់ចំណងជើង ឬអត្ថបទព័ត៌មាន នៅទីនេះ...")
+
+if st.button("Predict topic", type="primary"):
+    if not text.strip():
+        st.warning("Please paste some Khmer text.")
+        st.stop()
+    # Same input as in training: a title is just text, capped at MAX_CHARS characters.
+    pred, conf, proba = predict_with_confidence(models[choice], [text.strip()[:MAX_CHARS]])
+    st.subheader(TOPIC_NAMES.get(pred[0], pred[0]))
+    st.metric("Confidence", f"{conf[0]:.0%}")
+    if choice == "svm":
+        st.caption("Linear SVM has no probabilities: this is a softmax of its decision scores, "
+                   "useful for ranking topics but not calibrated.")
+    if conf[0] < 0.5:
+        st.info("Low confidence: the text may mix several topics or be too short.")
+    chart = (pd.DataFrame({"topic": [TOPIC_NAMES.get(c, c) for c in proba.columns],
+                           "probability": proba.iloc[0].values})
+             .sort_values("probability", ascending=False).set_index("topic"))
+    st.bar_chart(chart)
+
+st.divider()
+st.caption("Trained on articles from DAP News, CEN and Kampuchea Thmey (weak labels from website "
+           "sections). Results on other kinds of Khmer text may be worse.")

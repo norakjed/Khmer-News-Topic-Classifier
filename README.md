@@ -65,6 +65,21 @@ Trained model files are not part of the repository. Create them from the reposit
 python -m src.save_classical
 ```
 
+## Headline-only and body-only models
+
+Team decision: our current models train on headline + body. We keep them and also try headline-only and body-only versions. Use the same split and labels, tune each version with cross-validation, and save them under new names. On validation, compare each new model with the current one using the same input. Don't use the test set until we've made our final choices.
+
+```
+python -m src.input_variants              # all three models (the ANN grid is the slow part)
+python -m src.input_variants --skip-ann   # logistic regression and SVM only
+python -m src.input_variants --show       # print the saved results again (no training)
+```
+
+- Each new version (logistic regression, SVM, ANN × headline, body) is tuned with 5-fold CV on the training set. The grids are those of `src/tune_classical.py` (plus C=50, the current logistic regression setting) and `src/tune_ann.py`.
+- The current headline + body models are not re-tuned. Their grid is run only as a reference.
+- New models are saved as `models/<model>_headline.joblib` and `models/<model>_body.joblib`.
+- On validation, each new model is compared with the current model fed the same input, with a 95% paired bootstrap interval for the difference. Results are in `reports/input_variants/`.
+
 ## Recommended evaluation protocol
 
 If you use this data, these practices keep results honest:
@@ -105,6 +120,7 @@ reports/         EDA summary, tables and figures
 src/scrapers/    one scraper per website (dap.py, cen.py, kt.py) and shared helpers
 src/             clean.py, split.py, data.py (loader), eda.py
 src/             classical.py, tune_classical.py, save_classical.py, source_eval.py (classical models)
+src/             input_variants.py (headline-only and body-only versions of all three models)
 models/          trained model files, created locally and not committed
 ```
 

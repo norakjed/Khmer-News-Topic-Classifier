@@ -1,0 +1,10 @@
+input,model,ngram,C,max_features,hidden,alpha,epochs,cv_macro_f1,cv_std,role
+body,ann,,,50000.0,"(128,)",0.0001,20.0,0.8976,0.0183,new model
+both,ann,,,50000.0,"(128,)",0.0001,20.0,0.8967,0.0211,reference only (current model kept)
+headline,ann,,,50000.0,"(256, 128)",0.0001,4.0,0.8081,0.0246,new model
+body,logreg,"(2, 4)",50.0,,,,,0.8967,0.0218,new model
+both,logreg,"(1, 3)",50.0,,,,,0.8992,0.0258,reference only (current model kept)
+headline,logreg,"(2, 4)",50.0,,,,,0.8033,0.0125,new model
+body,svm,"(2, 4)",10.0,,,,,0.9018,0.0199,new model
+both,svm,"(2, 4)",50.0,,,,,0.9033,0.0221,reference only (current model kept)
+headline,svm,"(2, 4)",1.0,,,,,0.8104,0.018,new model
