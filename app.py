@@ -61,16 +61,20 @@ if st.button("Predict topic", type="primary"):
     if used == "headline only":
         st.caption("Headlines alone carry less information, so expect lower accuracy than with the full article.")
     st.subheader(TOPIC_NAMES.get(pred[0], pred[0]))
-    st.metric("Confidence", f"{conf[0]:.0%}")
     if choice == "svm":
-        st.caption("Linear SVM has no probabilities: this is a softmax of its decision scores, "
-                   "useful for ranking topics but not calibrated.")
-    if conf[0] < 0.5:
-        st.info("Low confidence: the text may mix several topics or be too short.")
-    chart = (pd.DataFrame({"topic": [TOPIC_NAMES.get(c, c) for c in proba.columns],
-                           "probability": proba.iloc[0].values})
-             .sort_values("probability", ascending=False).set_index("topic"))
-    st.bar_chart(chart)
+        # A linear SVM gives scores, not probabilities, so show a ranking instead of percentages.
+        order = proba.iloc[0].sort_values(ascending=False).index
+        st.markdown("**Ranking of topics, most likely first**")
+        st.markdown("\n".join(f"{i}. {TOPIC_NAMES.get(c, c)}" for i, c in enumerate(order, 1)))
+        st.caption("Linear SVM does not give percentages, only a ranking from most to least likely topic.")
+    else:
+        st.metric("Confidence", f"{conf[0]:.0%}")
+        if conf[0] < 0.5:
+            st.info("Low confidence: the text may mix several topics or be too short.")
+        chart = (pd.DataFrame({"topic": [TOPIC_NAMES.get(c, c) for c in proba.columns],
+                               "probability": proba.iloc[0].values})
+                 .sort_values("probability", ascending=False).set_index("topic"))
+        st.bar_chart(chart)
 
 st.divider()
 st.caption("Trained on articles from DAP News, CEN and Kampuchea Thmey (weak labels from website "
