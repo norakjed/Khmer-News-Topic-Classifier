@@ -1,4 +1,4 @@
-"""Demo: paste a Khmer headline or article and get the predicted topic with a confidence value.
+"""Demo: paste a Khmer headline and/or the article contents and get the predicted topic with a confidence value.
 
 First create the model files (from the project root):
     python -m src.evaluate            # trains and saves models/logreg.joblib, svm.joblib, ann.joblib
@@ -42,15 +42,24 @@ if not models:
 
 choice = st.radio("Model", list(models), format_func=MODEL_NAMES.get, horizontal=True,
                   index=list(models).index("ann") if "ann" in models else 0)
-text = st.text_area("Khmer headline or article", height=200,
-                    placeholder="បិទភ្ជាប់ចំណងជើង ឬអត្ថបទព័ត៌មាន នៅទីនេះ...")
+headline = st.text_area("Headline", height=80,
+                        placeholder="បិទភ្ជាប់ចំណងជើង នៅទីនេះ...")
+contents = st.text_area("Contents", height=220,
+                        placeholder="បិទភ្ជាប់អត្ថបទព័ត៌មាន នៅទីនេះ...")
+st.caption("Fill in the headline, the contents, or both. Both together are the most accurate.")
 
 if st.button("Predict topic", type="primary"):
-    if not text.strip():
-        st.warning("Please paste some Khmer text.")
+    headline, contents = headline.strip(), contents.strip()
+    if not headline and not contents:
+        st.warning("Please paste a headline, the contents, or both.")
         st.stop()
-    # Same input as in training: a title is just text, capped at MAX_CHARS characters.
-    pred, conf, proba = predict_with_confidence(models[choice], [text.strip()[:MAX_CHARS]])
+    # Same input as in training: headline + " " + contents, capped at MAX_CHARS characters.
+    text = f"{headline} {contents}".strip()[:MAX_CHARS]
+    used = "headline and contents" if headline and contents else ("headline only" if headline else "contents only")
+    pred, conf, proba = predict_with_confidence(models[choice], [text])
+    st.caption(f"Prediction based on: {used}")
+    if used == "headline only":
+        st.caption("Headlines alone carry less information, so expect lower accuracy than with the full article.")
     st.subheader(TOPIC_NAMES.get(pred[0], pred[0]))
     st.metric("Confidence", f"{conf[0]:.0%}")
     if choice == "svm":
