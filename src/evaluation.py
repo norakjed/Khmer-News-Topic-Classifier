@@ -40,6 +40,19 @@ def latin_share(text: str) -> float:
     return lat / (lat + khm) if lat + khm else 0.0
 
 
+def slim(pipe):
+    """Drop what is only needed to continue training an MLP: the Adam optimiser state and the
+    best-epoch weight copy (together about 3x the size of the weights; the ANN file shrinks from
+    about 400 MB to about 100 MB). Predictions do not change. Other models are returned as they are."""
+    clf = pipe.named_steps["clf"]
+    if hasattr(clf, "_optimizer"):
+        clf._optimizer = None
+    for a in ("_best_coefs", "_best_intercepts"):
+        if hasattr(clf, a):
+            delattr(clf, a)
+    return pipe
+
+
 def softmax(z):
     z = z - z.max(axis=1, keepdims=True)
     e = np.exp(z)
@@ -105,5 +118,5 @@ def plot_confusion(y_true, y_pred, title, path):
     plt.close(fig)
 
 
-__all__ = ["MODELS", "MODEL_NAMES", "make_text", "latin_share", "predict_with_confidence",
+__all__ = ["MODELS", "MODEL_NAMES", "make_text", "latin_share", "predict_with_confidence", "slim",
            "scores", "per_class", "per_source", "plot_confusion"]

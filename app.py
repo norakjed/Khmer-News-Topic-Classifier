@@ -5,12 +5,14 @@ First create the model files (from the project root):
 Then start the app:
     streamlit run app.py
 """
+import re
 from pathlib import Path
 
 import joblib
 import pandas as pd
 import streamlit as st
 
+from src.clean import PHONE_RE, clean_body, norm
 from src.data import MAX_CHARS
 from src.evaluation import MODEL_NAMES, predict_with_confidence
 
@@ -23,6 +25,13 @@ TOPIC_NAMES = {
     "society_health": "Society & health / សង្គម និងសុខភាព",
     "entertainment": "Entertainment / កម្សាន្ត",
 }
+
+
+def clean_input(headline, contents):
+    """The cleaning that the training data went through (src/clean.py): Unicode NFC, zero-width
+    characters, URLs, e-mail addresses, phone numbers, credit lines and copyright footers."""
+    headline = PHONE_RE.sub(" ", norm(headline))   # training titles had no phone numbers; remove any pasted one
+    return re.sub(r"\s+", " ", headline).strip(), clean_body(contents)[0].strip()
 
 
 @st.cache_resource
@@ -46,12 +55,14 @@ headline = st.text_area("Headline", height=80,
                         placeholder="បិទភ្ជាប់ចំណងជើង នៅទីនេះ...")
 contents = st.text_area("Contents", height=220,
                         placeholder="បិទភ្ជាប់អត្ថបទព័ត៌មាន នៅទីនេះ...")
-st.caption("Fill in the headline, the contents, or both. Both together are the most accurate.")
+st.caption("Fill in the headline, the contents, or both. Both together are the most accurate. "
+           "Phone numbers, e-mail addresses and links are removed automatically.")
 
 if st.button("Predict topic", type="primary"):
-    headline, contents = headline.strip(), contents.strip()
+    headline, contents = clean_input(headline, contents)
     if not headline and not contents:
-        st.warning("Please paste a headline, the contents, or both.")
+        st.warning("Please paste a headline, the contents, or both (nothing is left after removing "
+                   "phone numbers, e-mail addresses and links).")
         st.stop()
     # Same input as in training: headline + " " + contents, capped at MAX_CHARS characters.
     text = f"{headline} {contents}".strip()[:MAX_CHARS]

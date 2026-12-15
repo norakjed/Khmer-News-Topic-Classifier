@@ -43,7 +43,7 @@ import src.ann  # noqa: F401  (applies the warning filters)
 from src.ann import make_ann
 from src.classical import make_pipeline
 from src.data import LABELS, MAX_CHARS, load_cv_folds, load_split
-from src.evaluation import MODEL_NAMES, MODELS
+from src.evaluation import MODEL_NAMES, MODELS, slim
 from src.tune_ann import run_fold
 
 OUT_DIR = "reports/input_variants"
@@ -109,18 +109,6 @@ def build_new_model(row):
         return make_ann(hidden=eval(row["hidden"]), alpha=float(row["alpha"]),
                         max_features=int(row["max_features"]), ngram=(2, 4), epochs=int(row["epochs"]))
     return make_pipeline(row["model"], float(row["C"]), eval(row["ngram"]))
-
-
-def slim(pipe):
-    """Drop what is only needed to continue training: the Adam optimiser state and the MLP's
-    best-epoch weight copy (together 2-3x the size of the weights). Predictions do not change."""
-    clf = pipe.named_steps["clf"]
-    if hasattr(clf, "_optimizer"):
-        clf._optimizer = None
-    for a in ("_best_coefs", "_best_intercepts"):
-        if hasattr(clf, a):
-            delattr(clf, a)
-    return pipe
 
 
 # ---------------------------------------------------------------- validation comparison

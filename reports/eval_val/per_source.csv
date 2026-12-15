@@ -1,0 +1,10 @@
+model,source,rows,classes_present,accuracy,macro_f1
+Logistic regression,cen,197,5,0.8934,0.8964
+Logistic regression,dap-news,250,6,0.884,0.8556
+Logistic regression,kampucheathmey,24,1,1.0,
+Linear SVM,cen,197,5,0.9086,0.9112
+Linear SVM,dap-news,250,6,0.888,0.8611
+Linear SVM,kampucheathmey,24,1,1.0,
+ANN (MLP),cen,197,5,0.8985,0.9014
+ANN (MLP),dap-news,250,6,0.884,0.8578
+ANN (MLP),kampucheathmey,24,1,1.0,

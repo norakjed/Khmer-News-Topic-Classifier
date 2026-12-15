@@ -70,6 +70,8 @@ Text changes applied to every kept article: Unicode NFC normalisation; zero-widt
 5. **Promotional content remains.** About 50 company or telecom promotions without a phone number were kept (they are on-topic for economy or technology).
 6. **Three sites only,** all Cambodian news websites in a formal news register. The dataset does not represent social-media Khmer, slang or spelling variants.
 7. **Very long articles.** A few articles are far longer than the median; models should cap the text length (suggested 5,000 characters).
+8. **Models trained on this data are validated on these three sites only.** Training on one site and testing on the other gives a macro-F1 of about 0.66 to 0.70, well below the 0.85 to 0.91 obtained within the same site (`reports/cross_source.csv`). Expect lower accuracy on articles from other websites.
+9. **Headlines are short.** The median headline has 94 characters against about 1,700 for the body. Models trained on headline + body score about 90% accuracy on validation; given only the headline, about 80%.
 
 ## 7. Intended use and not-intended use
 

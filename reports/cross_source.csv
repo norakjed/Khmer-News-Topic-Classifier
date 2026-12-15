@@ -1,0 +1,13 @@
+model,setting,train_source,test_source,train_rows,test_rows,classes,accuracy,macro_f1
+Logistic regression,cross-source,dap-news,cen,892,1121,5,0.727,0.7049
+Logistic regression,same source (reference),dap-news,dap-news,892,193,5,0.8653,0.8485
+Linear SVM,cross-source,dap-news,cen,892,1121,5,0.7208,0.6968
+Linear SVM,same source (reference),dap-news,dap-news,892,193,5,0.8705,0.8552
+ANN (MLP),cross-source,dap-news,cen,892,1121,5,0.7208,0.6971
+ANN (MLP),same source (reference),dap-news,dap-news,892,193,5,0.8497,0.8279
+Logistic regression,cross-source,cen,dap-news,924,1085,5,0.67,0.6563
+Logistic regression,same source (reference),cen,cen,924,197,5,0.9188,0.9148
+Linear SVM,cross-source,cen,dap-news,924,1085,5,0.6949,0.678
+Linear SVM,same source (reference),cen,cen,924,197,5,0.9137,0.9096
+ANN (MLP),cross-source,cen,dap-news,924,1085,5,0.6912,0.6717
+ANN (MLP),same source (reference),cen,cen,924,197,5,0.9137,0.9102

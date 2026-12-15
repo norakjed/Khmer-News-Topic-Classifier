@@ -34,8 +34,11 @@ EPOCHS = 30
 def subsample(train, frac):
     if frac >= 1.0:
         return train
-    return (train.groupby(["label", "source"], group_keys=False)
-                 .apply(lambda g: g.sample(max(1, round(len(g) * frac)), random_state=SEED)))
+    # Loop over the groups instead of groupby().apply(): from pandas 3 on, apply() no longer passes
+    # the grouping columns (label, source) to the function, which dropped them from the result.
+    parts = [g.sample(max(1, round(len(g) * frac)), random_state=SEED)
+             for _, g in train.groupby(["label", "source"])]
+    return pd.concat(parts)
 
 
 def run_size(model, frac, train, val):

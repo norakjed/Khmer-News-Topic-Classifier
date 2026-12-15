@@ -24,9 +24,10 @@ import pandas as pd
 from joblib import Parallel, delayed
 from sklearn.metrics import f1_score
 
+from src.ann import BEST
 from src.data import load_split
 from src.evaluation import (MODEL_NAMES, MODELS, make_text, per_class, per_source,
-                            plot_confusion, predict_with_confidence, scores)
+                            plot_confusion, predict_with_confidence, scores, slim)
 
 
 def fit(name, train):
@@ -43,7 +44,11 @@ def cv_table():
     for _, r in classical.iterrows():
         out["logreg" if r["model"] == "logreg" else "svm"] = r["cv_macro_f1"]
     if os.path.exists("reports/ann_cv_results.csv"):
-        out["ann"] = pd.read_csv("reports/ann_cv_results.csv")["cv_macro_f1"].max()
+        # The CV score of the setting that is actually used (BEST), not the best row of the grid.
+        a = pd.read_csv("reports/ann_cv_results.csv")
+        row = a[(a["max_features"] == BEST["max_features"]) & (a["hidden"] == str(BEST["hidden"]))
+                & (a["alpha"] == BEST["alpha"]) & (a["epochs"] == BEST["epochs"])]
+        out["ann"] = row["cv_macro_f1"].iloc[0] if len(row) else None
     return out
 
 
@@ -66,7 +71,7 @@ def main():
     preds = ev[["id", "title", "label", "source"]].copy()
     comp, pc, ps = [], [], []
     for name, pipe in fitted.items():
-        joblib.dump(pipe, f"models/{name}.joblib")
+        joblib.dump(slim(pipe), f"models/{name}.joblib")   # slim: ANN file 400 MB -> about 100 MB
         pred, conf, _ = predict_with_confidence(pipe, make_text(ev))
         preds[f"pred_{name}"] = pred
         preds[f"conf_{name}"] = conf.round(4)

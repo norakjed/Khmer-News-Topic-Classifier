@@ -1,0 +1,4 @@
+# Binary files: never convert line endings (a CRLF conversion once corrupted the PDF)
+*.pdf binary
+*.png binary
+*.joblib binary

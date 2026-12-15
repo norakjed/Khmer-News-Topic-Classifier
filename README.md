@@ -1,7 +1,5 @@
 # Khmer News Topic Classifier
 
-A labelled dataset of Khmer news articles and the code to build it, for classifying articles into six topics with machine learning.
-
 Public Khmer datasets are scarce, and most text-classification tools are built for English. Khmer is also written without spaces between words, which makes standard word-based pipelines harder to apply. This project collects and cleans Khmer news articles from public websites, documents the dataset openly (including its flaws), and provides a fixed evaluation split so that different models can be compared fairly. Features are character n-grams, so no Khmer word segmenter is needed.
 
 ## The dataset
@@ -57,28 +55,53 @@ for fold_train, fold_val in load_cv_folds():   # 5 cross-validation folds inside
 
 `MAX_CHARS = 5000` in `src/data.py` is a suggested cap for the text length (the median article has about 1,700 characters; the longest has 21,338).
 
-## Classical models
+## Models
 
-Trained model files are not part of the repository. Create them from the repository root:
+Three models are trained on the same input (**headline + article body**, capped at 5,000 characters), the same fixed split and TF-IDF character n-gram features:
+
+| Model | Setting (chosen with 5-fold CV on the training set) |
+|---|---|
+| Logistic regression | n-grams (2, 4), C = 50 |
+| Linear SVM | n-grams (2, 4), C = 10 |
+| ANN (MLP) | n-grams (2, 4), 50,000 features, one hidden layer of 256 units, 20 epochs |
+
+Results on the **validation set** (471 articles). The test set is reserved for one final evaluation.
+
+| Model | CV macro-F1 (train) | Validation accuracy | Validation macro-F1 |
+|---|---|---|---|
+| Logistic regression | 0.900 | 0.894 | 0.892 |
+| Linear SVM | 0.903 | 0.902 | 0.901 |
+| ANN (MLP) | 0.883 | 0.896 | 0.894 |
+
+The three models are within about one point of each other. Per-class, per-source and confusion results are in `reports/eval_val/`, error analysis in `reports/eval_val/error_analysis.md`, learning curves in `reports/figures/`.
+
+### Training and evaluating
+
+Trained model files are not part of the repository. From the repository root:
 
 ```
-python -m src.save_classical
+python -m src.evaluate            # train the three models, validation results, save models/*.joblib (about 10 minutes)
+python -m src.error_analysis      # which articles are misclassified, and why
+python -m src.cross_source        # train on one website, test on the other
+python -m src.learning_curves     # over/underfitting checks
+python -m src.evaluate --test     # final test-set evaluation: run ONCE, after all choices are final
 ```
 
-## Headline-only and body-only models
+Tuning scripts: `src/tune_classical.py` and `src/tune_ann.py` (grids in `reports/classical_cv_results.csv` and `reports/ann_cv_results.csv`); `python -m src.save_classical` rebuilds the classical models and their CV table.
 
-Team decision: our current models train on headline + body. We keep them and also try headline-only and body-only versions. Use the same split and labels, tune each version with cross-validation, and save them under new names. On validation, compare each new model with the current one using the same input. Don't use the test set until we've made our final choices.
+### Headline-only and body-only versions
+
+Models trained on the headline alone or the body alone were also tuned and compared with the headline + body models, on the same validation articles with a 95% paired bootstrap interval (`python -m src.input_variants`, results in `reports/input_variants/`). Only the SVM clearly gained on headlines (macro-F1 0.827 against 0.784); the other differences were within noise, and body-only versions gave no gain. The final models therefore use headline + body.
+
+## Demo app
 
 ```
-python -m src.input_variants              # all three models (the ANN grid is the slow part)
-python -m src.input_variants --skip-ann   # logistic regression and SVM only
-python -m src.input_variants --show       # print the saved results again (no training)
+pip install -r requirements.txt
+python -m src.evaluate            # once, to create the model files
+streamlit run app.py
 ```
 
-- Each new version (logistic regression, SVM, ANN × headline, body) is tuned with 5-fold CV on the training set. The grids are those of `src/tune_classical.py` (plus C=50, the current logistic regression setting) and `src/tune_ann.py`.
-- The current headline + body models are not re-tuned. Their grid is run only as a reference.
-- New models are saved as `models/<model>_headline.joblib` and `models/<model>_body.joblib`.
-- On validation, each new model is compared with the current model fed the same input, with a 95% paired bootstrap interval for the difference. Results are in `reports/input_variants/`.
+Paste a headline, the article contents, or both (both is the most accurate; a headline alone is clearly less reliable). Pasted phone numbers, e-mail addresses and links are removed first, as in the training data. Logistic regression and the ANN show a probability for each topic; the linear SVM has no probabilities, so the app shows a ranking of topics instead.
 
 ## Recommended evaluation protocol
 
@@ -95,6 +118,9 @@ If you use this data, these practices keep results honest:
 - **Time differences between classes.** `society_health` has no 2026 articles (mostly 2022), while sports, economy and politics are mostly 2026, so publication year can leak the topic.
 - **Source and class are correlated.** For example, entertainment is 71% CEN and sports is 70% DAP.
 - **Narrow register.** Three Cambodian news websites in a formal news style: no social-media Khmer, slang or heavy spelling variation.
+- **Other websites are not validated.** Training on DAP News and testing on CEN gives a macro-F1 of about 0.70 (about 0.85 on DAP's own validation articles); training on CEN and testing on DAP gives about 0.66 to 0.68 (about 0.91 on CEN's own). Models trained here will probably do worse on articles from a website that is not in the dataset. See `reports/cross_source.csv`.
+- **Short inputs are less reliable.** On the validation set, a headline alone gives about 80% accuracy, against about 90% for headline plus article.
+- **Probabilities are not calibrated.** The ANN in particular is very confident, even when wrong.
 
 ## Reproducing the pipeline
 
@@ -112,16 +138,22 @@ Websites change, so a new scrape produces different articles; treat the committe
 ## Repository structure
 
 ```
-data/processed/  dataset.csv, cleaning_report.md, removed.csv (every removed article and the reason)
-data/splits/     splits.csv, split_report.md
-docs/            data_card.md, class_guide.md, source_survey.md, Project_Description.pdf
-notebooks/       01_eda.ipynb
-reports/         EDA summary, tables and figures
-src/scrapers/    one scraper per website (dap.py, cen.py, kt.py) and shared helpers
-src/             clean.py, split.py, data.py (loader), eda.py
-src/             classical.py, tune_classical.py, save_classical.py, source_eval.py (classical models)
-src/             input_variants.py (headline-only and body-only versions of all three models)
-models/          trained model files, created locally and not committed
+app.py                 Streamlit demo
+data/
+  processed/           dataset.csv, cleaning_report.md, removed.csv (every removed article and the reason)
+  splits/              splits.csv, split_report.md
+docs/                  data_card.md, class_guide.md, source_survey.md, Project_Description.pdf
+notebooks/             01_eda.ipynb
+reports/               EDA summary, tables and figures; model results (eval_val/, cross_source.csv, ...)
+models/                trained model files, created locally and not committed
+src/
+  data.py              loader for the dataset and the fixed split
+  scrapers/            one scraper per website (dap.py, cen.py, kt.py) and shared helpers
+  clean.py  split.py  eda.py                                             data preparation
+  classical.py  tune_classical.py  save_classical.py  source_eval.py     logistic regression and SVM
+  ann.py  tune_ann.py                                                    small neural network
+  evaluation.py  evaluate.py  error_analysis.py  cross_source.py  learning_curves.py   evaluation
+  input_variants.py    headline-only and body-only versions of all three models
 ```
 
 Raw downloaded pages are kept locally in `data/raw/` and are not part of the repository.
