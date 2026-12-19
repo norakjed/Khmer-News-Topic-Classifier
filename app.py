@@ -5,9 +5,11 @@ First create the model files (from the project root):
 Then start the app:
     streamlit run app.py
 """
+import json
 import re
 from pathlib import Path
 
+import altair as alt
 import joblib
 import pandas as pd
 import streamlit as st
@@ -32,6 +34,39 @@ def clean_input(headline, contents):
     characters, URLs, e-mail addresses, phone numbers, credit lines and copyright footers."""
     headline = PHONE_RE.sub(" ", norm(headline))   # training titles had no phone numbers; remove any pasted one
     return re.sub(r"\s+", " ", headline).strip(), clean_body(contents)[0].strip()
+
+
+def probability_chart(probs):
+    """Bar chart of the topic probabilities in percent. Zooming and dragging only move the
+    horizontal axis, so the bars always stay on the 0% baseline."""
+    df = (pd.DataFrame({"topic": [TOPIC_NAMES.get(c, c) for c in probs.index],
+                        "probability": probs.values})
+          .sort_values("probability", ascending=False).reset_index(drop=True))
+    n = len(df)
+    # A numeric x position per bar (instead of a category axis) so the chart can be panned and zoomed.
+    df["pos"] = range(n)
+    df["start"], df["end"] = df["pos"] - 0.4, df["pos"] + 0.4
+    # Two-line labels ("Politics" / "នយោបាយ") so that every topic name fits under its bar.
+    labels = json.dumps([t.split(" / ") for t in df["topic"]], ensure_ascii=False)
+    x_axis = alt.Axis(values=list(range(n)), labelExpr=f"{labels}[datum.value]", title=None,
+                      grid=False, labelAngle=0, labelLimit=200, labelPadding=6,
+                      labelOverlap=False, labelLineHeight=18)
+    x_scale = alt.Scale(domain=[-0.5, n - 0.5], nice=False, zero=False)
+    y = alt.Y("probability:Q", title="Probability",
+              scale=alt.Scale(domain=[0, 1]), axis=alt.Axis(format="%"))
+    tooltip = [alt.Tooltip("topic:N", title="Topic"),
+               alt.Tooltip("probability:Q", title="Probability", format=".1%")]
+
+    zoom = alt.selection_interval(bind="scales", encodings=["x"])   # x only: the y-axis stays fixed
+    bars = (alt.Chart(df).mark_bar(clip=True)
+            .encode(x=alt.X("start:Q", scale=x_scale, axis=x_axis), x2="end:Q",
+                    y=y, y2=alt.datum(0), tooltip=tooltip)   # y2 = 0: bars stand on the 0% line
+            .add_params(zoom))
+    dark = getattr(st.context, "theme", None) is not None and st.context.theme.type == "dark"
+    text = (alt.Chart(df).mark_text(dy=-8, clip=True, fontSize=13,
+                                    color="#fafafa" if dark else "#31333f")
+            .encode(x="pos:Q", y=y, text=alt.Text("probability:Q", format=".1%")))
+    return (bars + text).properties(height=360)
 
 
 @st.cache_resource
@@ -82,10 +117,9 @@ if st.button("Predict topic", type="primary"):
         st.metric("Confidence", f"{conf[0]:.0%}")
         if conf[0] < 0.5:
             st.info("Low confidence: the text may mix several topics or be too short.")
-        chart = (pd.DataFrame({"topic": [TOPIC_NAMES.get(c, c) for c in proba.columns],
-                               "probability": proba.iloc[0].values})
-                 .sort_values("probability", ascending=False).set_index("topic"))
-        st.bar_chart(chart)
+        st.altair_chart(probability_chart(proba.iloc[0]), use_container_width=True)
+        st.caption("Scroll (or pinch) on the chart to zoom, drag to move left and right, "
+                   "double-click to reset.")
 
 st.divider()
 st.caption("Trained on articles from DAP News, CEN and Kampuchea Thmey (weak labels from website "
