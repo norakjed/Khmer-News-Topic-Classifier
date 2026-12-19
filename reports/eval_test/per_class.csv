@@ -1,0 +1,19 @@
+model,class,precision,recall,f1,support
+Logistic regression,politics,0.9247,0.9348,0.9297,92
+Logistic regression,economy,0.8941,0.9268,0.9102,82
+Logistic regression,technology,0.8966,0.9286,0.9123,84
+Logistic regression,sports,0.963,0.963,0.963,81
+Logistic regression,society_health,0.9853,0.9571,0.971,70
+Logistic regression,entertainment,0.8772,0.8065,0.8403,62
+Linear SVM,politics,0.9457,0.9457,0.9457,92
+Linear SVM,economy,0.8941,0.9268,0.9102,82
+Linear SVM,technology,0.8953,0.9167,0.9059,84
+Linear SVM,sports,0.963,0.963,0.963,81
+Linear SVM,society_health,0.9853,0.9571,0.971,70
+Linear SVM,entertainment,0.8644,0.8226,0.843,62
+ANN (MLP),politics,0.9451,0.9348,0.9399,92
+ANN (MLP),economy,0.8851,0.939,0.9112,82
+ANN (MLP),technology,0.9167,0.9167,0.9167,84
+ANN (MLP),sports,0.963,0.963,0.963,81
+ANN (MLP),society_health,0.9853,0.9571,0.971,70
+ANN (MLP),entertainment,0.8667,0.8387,0.8525,62

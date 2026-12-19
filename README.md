@@ -65,15 +65,15 @@ Three models are trained on the same input (**headline + article body**, capped 
 | Linear SVM | n-grams (2, 4), C = 10 |
 | ANN (MLP) | n-grams (2, 4), 50,000 features, one hidden layer of 256 units, 20 epochs |
 
-Results on the **validation set** (471 articles). The test set is reserved for one final evaluation.
+Results on the **validation set** (471 articles, used for tuning and model comparison) and on the **test set** (471 articles, used once, after all choices were made):
 
-| Model | CV macro-F1 (train) | Validation accuracy | Validation macro-F1 |
-|---|---|---|---|
-| Logistic regression | 0.900 | 0.894 | 0.892 |
-| Linear SVM | 0.903 | 0.902 | 0.901 |
-| ANN (MLP) | 0.883 | 0.896 | 0.894 |
+| Model | CV macro-F1 (train) | Validation accuracy | Validation macro-F1 | Test accuracy | Test macro-F1 |
+|---|---|---|---|---|---|
+| Logistic regression | 0.900 | 0.894 | 0.892 | 0.924 | 0.921 |
+| Linear SVM | 0.903 | 0.902 | 0.901 | 0.926 | 0.923 |
+| ANN (MLP) | 0.883 | 0.896 | 0.894 | 0.928 | 0.926 |
 
-The three models are within about one point of each other. Per-class, per-source and confusion results are in `reports/eval_val/`, error analysis in `reports/eval_val/error_analysis.md`, learning curves in `reports/figures/`.
+The three models are within about one point of each other on both sets, and with 471 articles the difference between them is within noise, so none can be called clearly best. The test scores are higher than the validation scores for all three models, by about three points. This is probably chance in which articles landed in each split, not a sign that the test set is easier by design: the split is random and stratified by class and source. Per-class, per-source and confusion results are in `reports/eval_val/` and `reports/eval_test/`, error analysis in `error_analysis.md` in the same folders, learning curves in `reports/figures/`.
 
 ### Training and evaluating
 
@@ -84,7 +84,7 @@ python -m src.evaluate            # train the three models, validation results, 
 python -m src.error_analysis      # which articles are misclassified, and why
 python -m src.cross_source        # train on one website, test on the other
 python -m src.learning_curves     # over/underfitting checks
-python -m src.evaluate --test     # final test-set evaluation: run ONCE, after all choices are final
+python -m src.evaluate --test     # final test-set evaluation, run once (results above); do not tune after seeing it
 ```
 
 Tuning scripts: `src/tune_classical.py` and `src/tune_ann.py` (grids in `reports/classical_cv_results.csv` and `reports/ann_cv_results.csv`); `python -m src.save_classical` rebuilds the classical models and their CV table.
